@@ -63,7 +63,7 @@ E2E tests run in Chromium only.
 
 ## Coverage
 
-Each run shows Bun's coverage table in its summary. On pull requests, CI also posts the table as a comment and updates it on later pushes.
+Each run shows Bun's full test and coverage output in its summary. On pull requests, CI also comments with the total coverage and a collapsed table by file, and updates that comment on later pushes.
 
 On the default branch, CI writes `coverage.svg` to a `badges` branch, replacing whatever that branch held. The number is the line coverage from the table, rounded down. To show it in the project's README:
 

@@ -39,18 +39,28 @@ jobs:
         if: always()
         run: |
           if [ -f coverage.txt ]; then
+            sed -i '/^::/d' coverage.txt # drop Actions log commands
             {
               echo "## Coverage Report"
               echo '```'
-              sed '/^::/d' coverage.txt # drop Actions log commands
+              cat coverage.txt
               echo '```'
-            } | tee coverage.md >> "$GITHUB_STEP_SUMMARY"
+            } >> "$GITHUB_STEP_SUMMARY"
+            {
+              awk -F' *[|] *' '/^All files/ { printf "**Coverage:** %s%% of lines, %s%% of functions\n", $3, $2 }' coverage.txt
+              printf '\n<details>\n<summary>Coverage by file</summary>\n\n'
+              echo '```'
+              sed -n '/^-.*|/,/^$/{/./p}' coverage.txt # only the table
+              echo '```'
+              echo '</details>'
+            } > coverage.md
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: coverage.md
           retention-days: 1
+          overwrite: true # otherwise a rerun can report the previous attempt's numbers
 
   # Separate from the tests so that project code never runs with a write token
   coverage:
