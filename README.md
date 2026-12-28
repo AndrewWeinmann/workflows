@@ -2,7 +2,7 @@
 
 Shared CI for my Bun web projects:
 
-- `.github/workflows/site-ci.yml`: a reusable GitHub Actions workflow that runs lint, type check, unit tests, build and E2E tests.
+- `.github/workflows/site-ci.yml`: a reusable GitHub Actions workflow that runs lint, type check, unit tests, build and E2E tests, and reports coverage.
 - `default.json`: a [Renovate](https://docs.renovatebot.com) preset.
 
 This repository is public so that public projects can call the workflow. Don't put secrets or private details in it.
@@ -30,11 +30,14 @@ permissions:
 jobs:
   ci:
     uses: AndrewWeinmann/workflows/.github/workflows/site-ci.yml@<commit SHA> # main
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    permissions:
+      contents: write
+      pull-requests: write
 ```
 
 Keep the `# main` comment: Renovate reads it to know which branch the SHA follows. Keep triggers and `concurrency` in the project. A called workflow sees the caller's `github` context, so the same concurrency group in both would make a run cancel itself.
+
+The write permissions are for the coverage report; GitHub rejects the workflow without them. Only that job gets a write token, and it runs no project code.
 
 `renovate.json`:
 
@@ -53,11 +56,22 @@ The [Renovate GitHub App](https://github.com/apps/renovate) needs access to the 
 | --- | --- |
 | `package.json` | `packageManager` set to `bun@1.5.0` or later, a `build` script that writes to `dist/`, a `test:e2e` script, and `@playwright/test` as a dependency |
 | `bun.lock` | Committed; CI installs with `--frozen-lockfile` |
-| `bunfig.toml` | `coverageReporter = ["text", "lcov"]` under `[test]`, for the coverage summary and Codecov |
 
 CI also runs `bun lint`, `bun fmt --check`, `bun check` and `bun test --coverage`. These are Bun commands, so they need no scripts. A project that uses other tools can define a `lint`, `fmt` or `check` script, which Bun runs instead of its own command. `bun test` always runs Bun's test runner.
 
-E2E tests run in Chromium only. `CODECOV_TOKEN` is optional; without it, CI still passes but Codecov rejects uploads from private repositories.
+E2E tests run in Chromium only.
+
+## Coverage
+
+Each run shows Bun's coverage table in its summary. On pull requests, CI also posts the table as a comment and updates it on later pushes.
+
+On the default branch, CI writes `coverage.svg` to a `badges` branch, replacing whatever that branch held. The number is the line coverage from the table, rounded down. To show it in the project's README:
+
+```markdown
+![Coverage](/../badges/coverage.svg)
+```
+
+To fail CI on low coverage, set `coverageThreshold` under `[test]` in `bunfig.toml`.
 
 ## How updates spread
 
