@@ -1,4 +1,6 @@
-# workflows
+# Workflows
+
+![GitHub License](https://img.shields.io/github/license/AndrewWeinmann/workflows)
 
 Reusable GitHub Actions workflows for my projects.
 
@@ -12,8 +14,6 @@ Reusable GitHub Actions workflows for my projects.
 | `bun-e2e.yml`    | Playwright tests in Chromium             | `test:e2e`                           | `bun-build.yml` in the same run, and `@playwright/test` as a dependency |
 
 They all need `packageManager` in `package.json` set to `bun@1.5.0` or later, and a committed `bun.lock`. Workflows for other toolchains get their own prefix.
-
-This repository is public so that public projects can call the workflows. Don't put secrets or private details in it.
 
 ## What goes where
 
