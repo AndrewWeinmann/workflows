@@ -3,7 +3,6 @@
 Shared CI for my Bun web projects:
 
 - `.github/workflows/site-ci.yml`: a reusable GitHub Actions workflow that runs lint, type check, unit tests, build and E2E tests, and reports coverage.
-- `default.json`: a [Renovate](https://docs.renovatebot.com) preset.
 
 This repository is public so that public projects can call the workflow. Don't put secrets or private details in it.
 
@@ -39,17 +38,6 @@ Keep the `# main` comment: Renovate reads it to know which branch the SHA follow
 
 The write permissions are for the coverage report; GitHub rejects the workflow without them. Only that job gets a write token, and it runs no project code.
 
-`renovate.json`:
-
-```json
-{
-	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["github>AndrewWeinmann/workflows"]
-}
-```
-
-The [Renovate GitHub App](https://github.com/apps/renovate) needs access to the project.
-
 ## What a project needs
 
 | File | Requirement |
@@ -75,6 +63,6 @@ To fail CI on low coverage, set `coverageThreshold` under `[test]` in `bunfig.to
 
 ## How updates spread
 
-- **Workflow:** when `main` moves, Renovate opens a PR in each project that updates the pinned SHA. Renovate merges it on a later run if that project's CI passes, and leaves it open if CI fails.
-- **Preset:** projects read `default.json` from `main` each time Renovate runs, so a change applies everywhere at once, with no PR.
-- **Third-party actions:** Renovate opens PRs here on Fridays. Merge them by hand; they then spread like any other workflow change.
+Projects get updates through [Renovate](https://docs.renovatebot.com), using one of the [presets in tool-chest](https://github.com/AndrewWeinmann/tool-chest/tree/main/configs/renovate). When `main` moves, Renovate opens one PR per project that updates the pinned SHA. In projects that extend the `automerge-ci` preset, it merges that PR on a later run if CI passes, and leaves it open if CI fails. In projects that extend `base`, merge it by hand.
+
+Renovate also opens PRs here for the third-party actions. Merge them by hand; they then spread like any other change.
