@@ -1,0 +1,1 @@
+Served from dist/ to check that the build artifact includes hidden files.

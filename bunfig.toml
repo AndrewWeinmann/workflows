@@ -1,0 +1,10 @@
+[install]
+# Matches the shared Renovate preset's npm release delay
+minimumReleaseAge = "3d"
+
+[test]
+root = "test-site/src"
+
+[fmt]
+printWidth = 100
+useTabs = true

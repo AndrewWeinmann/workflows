@@ -4,12 +4,12 @@ Reusable GitHub Actions workflows for my projects.
 
 `bun-site.yml` is the full pipeline for a site. It runs the four stages below, sets their order, and cancels a run when a newer one starts on the same branch or pull request.
 
-| Workflow | Jobs | Scripts it runs | What else the project needs |
-| --- | --- | --- | --- |
-| `bun-checks.yml` | Lint and format check, type check | `lint`, `fmt:check`, `check` | Nothing |
-| `bun-test.yml` | Unit tests, [coverage report](#coverage) | `test:coverage` | Write permissions for the coverage report |
-| `bun-build.yml` | Build | `build`, which must write to `dist/` | Nothing |
-| `bun-e2e.yml` | Playwright tests in Chromium | `test:e2e` | `bun-build.yml` in the same run, and `@playwright/test` as a dependency |
+| Workflow         | Jobs                                     | Scripts it runs                      | What else the project needs                                             |
+| ---------------- | ---------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| `bun-checks.yml` | Lint and format check, type check        | `lint`, `fmt:check`, `check`         | Nothing                                                                 |
+| `bun-test.yml`   | Unit tests, [coverage report](#coverage) | `test:coverage`                      | Write permissions for the coverage report                               |
+| `bun-build.yml`  | Build                                    | `build`, which must write to `dist/` | Nothing                                                                 |
+| `bun-e2e.yml`    | Playwright tests in Chromium             | `test:e2e`                           | `bun-build.yml` in the same run, and `@playwright/test` as a dependency |
 
 They all need `packageManager` in `package.json` set to `bun@1.5.0` or later, and a committed `bun.lock`. Workflows for other toolchains get their own prefix.
 
@@ -79,8 +79,17 @@ The badge commit is marked `[skip ci]` so that Cloudflare Pages doesn't build th
 
 To fail CI on low coverage, set `coverageThreshold` under `[test]` in `bunfig.toml`.
 
+## CI for this repository
+
+`ci.yml` runs on every pull request, including Renovate's:
+
+- **Actionlint** checks the workflow files, and runs shellcheck on their scripts. It doesn't check the inputs of actions pinned to a SHA.
+- **Test site** runs `bun-site.yml` from the same commit on the small site in `test-site/`. The site's `package.json` and config files are in the root because the stages run there.
+
+The pipeline doesn't get tested on job reruns. To check a change that affects them, rerun a single job on the pull request; "Re-run all jobs" starts without the old artifacts.
+
 ## How updates spread
 
 Projects get updates through [Renovate](https://docs.renovatebot.com), using one of the [presets in tool-chest](https://github.com/AndrewWeinmann/tool-chest/tree/main/configs/renovate). When `main` moves, Renovate opens one PR per project that updates the pinned SHA. In projects that extend the `automerge-ci` preset, it merges that PR on a later run if CI passes, and leaves it open if CI fails. In projects that extend `base`, merge it by hand.
 
-Renovate also opens PRs here for the third-party actions. Merge them by hand; they then spread like any other change.
+Renovate also opens PRs here for the third-party actions. Merge them by hand once CI passes; they then spread like any other change.
