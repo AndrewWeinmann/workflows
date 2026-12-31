@@ -1,0 +1,30 @@
+name: Bun Site
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # github.workflow is the caller's name. The prefix keeps a caller that uses the common
+  # workflow-ref group from cancelling its own run.
+  group: bun-site-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/bun-checks.yml
+
+  test:
+    uses: ./.github/workflows/bun-test.yml
+    permissions:
+      contents: write
+      pull-requests: write
+
+  build:
+    uses: ./.github/workflows/bun-build.yml
+
+  e2e:
+    needs: build
+    uses: ./.github/workflows/bun-e2e.yml
