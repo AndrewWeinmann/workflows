@@ -1,0 +1,18 @@
+name: Audit
+
+on:
+  schedule:
+    - cron: "17 14 * * 1" # Mondays; GitHub delays runs at the start of the hour
+  workflow_dispatch:
+  # Test changes to the audit before other projects take them
+  pull_request:
+    paths:
+      - .github/workflows/audit.yml
+      - .github/workflows/bun-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    uses: ./.github/workflows/bun-audit.yml

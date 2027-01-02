@@ -7,6 +7,7 @@
 		"fmt:check": "bun fmt --check",
 		"check": "bun check",
 		"test:coverage": "bun test --coverage",
+		"audit": "bun audit",
 		"build": "bun build test-site/index.html --outdir=dist && cp -R test-site/public/. dist/",
 		"test:e2e": "playwright test"
 	},
