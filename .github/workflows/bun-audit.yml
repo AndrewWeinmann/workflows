@@ -1,0 +1,38 @@
+name: Bun Audit
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      # No bun install: the audit only reads package.json and bun.lock
+      - name: Audit packages
+        shell: bash # enables pipefail, so a failing audit isn't hidden by tee
+        run: |
+          for delay in 30 30 0; do
+            if bun run audit 2>&1 | tee audit.txt; then exit 0; fi
+            # bun audit also exits with 1 when it can't run, so look for its count of findings
+            if grep -qE '^[0-9]+ vulnerabilit(y|ies) \(' audit.txt; then exit 1; fi
+            sleep "$delay"
+          done
+          echo "::error::The audit gave no readable result, so there may still be vulnerabilities. Check the log for an error. The audit script must run bun audit with its plain text output, not --json or forced color, and bun.lock must be committed."
+          exit 1
+      - name: Write audit summary
+        if: always()
+        run: |
+          if [ -f audit.txt ]; then
+            {
+              echo "## Audit Report"
+              echo '```'
+              cat audit.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

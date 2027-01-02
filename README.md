@@ -4,7 +4,7 @@
 
 Reusable GitHub Actions workflows for my projects.
 
-`bun-site.yml` is the full pipeline for a site. It runs the four stages below, sets their order, and cancels a run when a newer one starts on the same branch or pull request.
+`bun-site.yml` is the full pipeline for a site. It runs the first four workflows below, sets their order, and cancels a run when a newer one starts on the same branch or pull request.
 
 | Workflow         | Jobs                                     | Scripts it runs                      | What else the project needs                                             |
 | ---------------- | ---------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ Reusable GitHub Actions workflows for my projects.
 | `bun-test.yml`   | Unit tests, [coverage report](#coverage) | `test:coverage`                      | Write permissions for the coverage report                               |
 | `bun-build.yml`  | Build                                    | `build`, which must write to `dist/` | Nothing                                                                 |
 | `bun-e2e.yml`    | Playwright tests in Chromium             | `test:e2e`                           | `bun-build.yml` in the same run, and `@playwright/test` as a dependency |
+| `bun-audit.yml`  | Check packages for known vulnerabilities | `audit`                              | A workflow that [runs it weekly](#weekly-audit)                         |
 
 They all need `packageManager` in `package.json` set to `bun@1.5.0` or later, and a committed `bun.lock`. Workflows for other toolchains get their own prefix.
 
@@ -63,6 +64,33 @@ If a project has Playwright tests, set `root` under `[test]` in `bunfig.toml` to
 
 E2E tests get the output of the `build` script in `dist/`, so Playwright can serve either that or a dev server.
 
+## Weekly audit
+
+`bun-audit.yml` checks every package in `bun.lock`, including indirect and dev dependencies. It isn't part of `bun-site.yml`, so a new advisory never blocks a push or pull request.
+
+Add `"audit": "bun audit"` to the scripts in `package.json`, and this `.github/workflows/audit.yml`:
+
+```yaml
+name: Audit
+
+on:
+  schedule:
+    - cron: "17 14 * * 1" # Mondays; GitHub delays runs at the start of the hour
+  workflow_dispatch:
+
+jobs:
+  audit:
+    uses: AndrewWeinmann/workflows/.github/workflows/bun-audit.yml@<commit SHA> # main
+    permissions:
+      contents: read
+```
+
+The run fails if it finds a vulnerability of any severity, and its summary has the report. If the audit can't run, such as when the npm registry is down, it tries three times and then fails with a message that it got no readable result. The `audit` script can't use `--json` or force colored output, because CI reads the plain text report to tell the two apart.
+
+To fix a finding, run `bun audit fix`. To ignore one, add `--ignore=<GHSA ID>` to the `audit` script.
+
+GitHub emails the person who created the scheduled workflow, or who last changed its cron line or re-enabled it, if their notification settings allow it. In public repositories, GitHub turns schedules off after 60 days without activity.
+
 ## Coverage
 
 Each run shows Bun's full test and coverage output in its summary. On pull requests, CI also comments with the total coverage and a collapsed table by file, and updates that comment on later pushes. The unit test job fails if Bun prints no coverage table.
@@ -85,6 +113,8 @@ To fail CI on low coverage, set `coverageThreshold` under `[test]` in `bunfig.to
 
 - **Actionlint** checks the workflow files, and runs shellcheck on their scripts. It doesn't check the inputs of actions pinned to a SHA.
 - **Test site** runs `bun-site.yml` from the same commit on the small site in `test-site/`. The site's `package.json` and config files are in the root because the stages run there.
+
+`audit.yml` runs the weekly audit on the test site's packages. It also runs on pull requests that change `audit.yml` or `bun-audit.yml`.
 
 The pipeline doesn't get tested on job reruns. To check a change that affects them, rerun a single job on the pull request; "Re-run all jobs" starts without the old artifacts.
 
